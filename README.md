@@ -1,4 +1,4 @@
-# Shield Bot (Fabric 1.21.11)
+# Shield Bot (Fabric 26.2)
 
 Carpet-style `/player` bots for practising **shield stunning** and **stun-webbing**.
 The difference from Carpet: when you hit the bot (including the hit right after you
@@ -10,14 +10,14 @@ exist on the server. No Fabric API needed. Don't install it together with Carpet
 
 ## Build the jar
 
-You need Java 21 (the JDK, not just the runtime).
+You need Java 25 (the JDK, not just the runtime).
 
 - Windows: open the folder, click its address bar, type `cmd`, press Enter, then run `gradlew build`
 - Mac/Linux: `./gradlew build`
 
 The first build downloads Minecraft and takes a few minutes. The mod ends up in
-`build/libs/shieldbot-1.21.11-1.0.0.jar`. Put that file in `.minecraft/mods` with
-Fabric Loader 0.18.2 or newer for 1.21.11.
+`build/libs/shieldbot-26.2-1.1.0.jar`. Put that file in `.minecraft/mods` with
+Fabric Loader 0.19.3 or newer for 26.2.
 
 **Without installing anything:** make a GitHub repo, upload this whole folder, open the
 **Actions** tab, and when the `build` run is green, download the `shieldbot-jar` artifact.

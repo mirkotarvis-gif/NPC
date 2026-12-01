@@ -2,7 +2,6 @@ package shieldbot;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
@@ -23,7 +22,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
@@ -47,6 +45,7 @@ public class FakePlayer extends ServerPlayer
 
     public Runnable fixStartingPosition = () -> {};
     public KnockbackMode knockbackMode = KnockbackMode.NOJUMP;
+    private KnockbackMode appliedMode = null;
     /** When true, the bot turns to face the nearest real player every tick. */
     public boolean tracking = false;
 
@@ -90,21 +89,27 @@ public class FakePlayer extends ServerPlayer
 
     // ---------------------------------------------------------------- knockback
 
-    @Override
-    public void knockback(double strength, double x, double z)
+    /**
+     * NONE: full knockback resistance (vanilla attribute), so hits don't move the bot at all.
+     * NOJUMP: hits still push sideways, but any upward push while standing on the ground
+     * is removed before the bot moves, so it never hops off the ground.
+     */
+    private void applyKnockbackMode()
     {
-        switch (knockbackMode)
+        if (knockbackMode != appliedMode)
         {
-            case NONE -> {
-                // ignore knockback completely
+            this.getAttribute(Attributes.KNOCKBACK_RESISTANCE)
+                    .setBaseValue(knockbackMode == KnockbackMode.NONE ? 1.0 : 0.0);
+            appliedMode = knockbackMode;
+        }
+
+        if (knockbackMode != KnockbackMode.NORMAL && this.onGround())
+        {
+            Vec3 v = this.getDeltaMovement();
+            if (v.y > 0)
+            {
+                this.setDeltaMovement(v.x, 0.0, v.z);
             }
-            case NOJUMP -> {
-                double oldY = this.getDeltaMovement().y;
-                super.knockback(strength, x, z);
-                Vec3 v = this.getDeltaMovement();
-                this.setDeltaMovement(v.x, oldY, v.z);
-            }
-            default -> super.knockback(strength, x, z);
         }
     }
 
@@ -113,6 +118,9 @@ public class FakePlayer extends ServerPlayer
     @Override
     public void tick()
     {
+        // before actions run, so a commanded /player <name> jump still works
+        applyKnockbackMode();
+
         if (tracking)
         {
             Player target = nearestRealPlayer();
@@ -190,11 +198,5 @@ public class FakePlayer extends ServerPlayer
     public String getIpAddress()
     {
         return "127.0.0.1";
-    }
-
-    @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos)
-    {
-        doCheckFallDamage(0.0, y, 0.0, onGround);
     }
 }
